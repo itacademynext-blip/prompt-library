@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub-гра: 8 кроків для початківця</title>
+<style>
+:root{--bg:#151A22;--card:#1E2530;--line:#394756;--text:#E8EDF2;--muted:#9AA7B5;--acc:#B8FF3B;--bad:#FF7B7B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,serif;line-height:1.55}
+.wrap{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 20px}
+.bar div{height:100%;background:var(--acc);width:0;transition:width .3s}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit;min-width:44px}
+.tab.active{border-color:var(--acc);color:var(--acc)}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+h2{font-size:20px;margin:0 0 10px;color:var(--acc)}
+.illus{margin:10px 0 14px}
+.illus svg{display:block;width:100%;height:auto}
+.caption{color:var(--muted);font-size:14px;margin:0 0 12px}
+label.task{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer;font-weight:bold}
+label.task input{width:18px;height:18px;accent-color:#B8FF3B;flex-shrink:0}
+.q{margin:14px 0 4px}
+.q p{margin:0 0 8px;font-weight:bold}
+.opt{display:block;width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;cursor:pointer;font:inherit}
+.opt:hover:not(:disabled){border-color:var(--muted)}
+.opt.right{border-color:var(--acc);color:var(--acc)}
+.opt.wrong{border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.status{margin-top:10px;font-weight:bold}
+.hint{color:var(--muted);font-size:14px;font-weight:normal}
+.btn{background:var(--acc);color:#151A22;border:0;padding:10px 16px;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer;margin-top:8px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
+input.url{width:100%;background:#0D1117;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GitHub-гра: 8 кроків</h1>
+  <p class="sub">Пройдіть кроки по черзі. Кожен крок: зробіть дію на GitHub, відмітьте її і відповідьте на питання.</p>
+  <div class="bar"><div id="progress"></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+<script>
+/* ---------- малюнки (схеми інтерфейсу, без логотипів GitHub) ---------- */
+function frame(inner) {
+  return '<svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg" role="img">' +
+    '<rect width="600" height="320" rx="10" fill="#0D1117" stroke="#394756"/>' +
+    '<rect width="600" height="36" rx="10" fill="#161B22"/><rect y="26" width="600" height="10" fill="#161B22"/>' +
+    inner + '</svg>';
+}
+function B(x, y, w, h, t, o) {
+  o = o || {};
+  return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + (o.f || '#2A3340') + '" stroke="' + (o.s || '#394756') + '"/>' +
+    '<text x="' + (x + w / 2) + '" y="' + (y + h / 2 + 5) + '" text-anchor="middle" font-size="' + (o.fs || 13) + '" fill="' + (o.c || '#E8EDF2') + '" font-family="Arial,sans-serif">' + t + '</text>';
+}
+function T(x, y, t, o) {
+  o = o || {};
+  return '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 14) + '" font-weight="' + (o.w || 'normal') + '" fill="' + (o.c || '#E8EDF2') + '" text-anchor="' + (o.a || 'start') + '" font-family="Arial,sans-serif">' + t + '</text>';
+}
+function H(x, y, w, h) {
+  return '<rect x="' + (x - 4) + '" y="' + (y - 4) + '" width="' + (w + 8) + '" height="' + (h + 8) + '" rx="8" fill="none" stroke="#B8FF3B" stroke-width="3" stroke-dasharray="6 4"/>';
+}
+function N(x, y, n) {
+  return '<circle cx="' + x + '" cy="' + y + '" r="12" fill="#B8FF3B"/>' +
+    '<text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#151A22" font-family="Arial,sans-serif">' + n + '</text>';
+}
+const GREEN = { f: '#2EA043', c: '#FFFFFF', s: '#2EA043' };
+const DARK = { f: '#161B22' };
+
+/* ---------- кроки ---------- */
+const STEPS = [
+  {
+    title: 'Зареєструйтеся',
+    text: 'Відкрийте github.com і натисніть «Sign up». Введіть email, придумайте пароль і логін. Логін бачать усі, тому краще використати ім\'я та прізвище латиницею. Потім введіть код із листа, який прийде на пошту.',
+    svg: frame(
+      B(470, 6, 110, 24, 'Sign up', { f: '#B8FF3B', c: '#151A22', s: '#B8FF3B' }) + H(470, 6, 110, 24) + N(440, 18, 1) +
+      T(30, 70, 'Create your account', { fs: 18, w: 'bold' }) +
+      B(30, 95, 300, 30, 'Email', { c: '#9AA7B5' }) +
+      B(30, 135, 300, 30, 'Password', { c: '#9AA7B5' }) +
+      B(30, 175, 300, 30, 'Username (логін)', { c: '#9AA7B5' }) +
+      B(30, 225, 300, 32, 'Create account', GREEN)
+    ),
+    q: 'Що краще використати в логіні?',
+    o: ['Пароль від пошти', 'Ім\'я та прізвище латиницею', 'Номер телефону'],
+    c: 1,
+    e: 'Логін бачать усі користувачі, тому обирайте зрозумілий варіант латиницею.'
+  },
+  {
+    title: 'Створіть репозиторій',
+    text: 'Натисніть плюсик «+» у правому верхньому куті і виберіть «New repository». Назвіть репозиторій prompt-library, позначте «Public», поставте галочку «Add a README file» і натисніть «Create repository».',
+    svg: frame(
+      T(30, 60, 'New repository', { fs: 18, w: 'bold' }) +
+      B(30, 72, 300, 30, 'prompt-library', { c: '#E8EDF2' }) + H(30, 72, 300, 30) + N(345, 87, 1) +
+      '<circle cx="46" cy="126" r="7" fill="none" stroke="#9AA7B5" stroke-width="2"/><circle cx="46" cy="126" r="3" fill="#B8FF3B"/>' +
+      T(62, 131, 'Public', { c: '#E8EDF2' }) + H(30, 112, 160, 28) + N(205, 126, 2) +
+      '<rect x="38" y="152" width="14" height="14" rx="2" fill="#B8FF3B"/>' +
+      T(62, 164, 'Add a README file', { c: '#E8EDF2' }) + H(30, 146, 260, 28) + N(305, 160, 3) +
+      B(30, 210, 200, 34, 'Create repository', GREEN) + H(30, 210, 200, 34) + N(245, 227, 4)
+    ),
+    q: 'Який тип репозиторію треба обрати для домашнього завдання?',
+    o: ['Private, щоб ніхто не бачив', 'Public, щоб можна було відкрити посилання', 'Не має значення'],
+    c: 1,
+    e: 'Public означає, що репозиторій доступний за посиланням, і викладачка зможе його переглянути.'
+  },
+  {
+    title: 'Додайте файл',
+    text: 'У репозиторії натисніть «Add file», потім «Upload files». Перетягніть файл у вікно або оберіть його на комп\'ютері. Натисніть «Commit changes». Commit — це збереження зі коментарем.',
+    svg: frame(
+      B(30, 50, 120, 30, 'Add file ▾') + H(30, 50, 120, 30) + N(165, 65, 1) +
+      '<rect x="30" y="86" width="170" height="80" rx="6" fill="#161B22" stroke="#394756"/>' +
+      T(45, 110, 'Create new file', { c: '#9AA7B5' }) +
+      T(45, 140, 'Upload files', { c: '#E8EDF2' }) + H(38, 122, 154, 26) + N(215, 135, 2) +
+      '<rect x="240" y="50" width="330" height="116" rx="8" fill="none" stroke="#394756" stroke-dasharray="6 5"/>' +
+      T(405, 110, 'Перетягніть файли сюди', { c: '#9AA7B5', a: 'middle' }) +
+      B(30, 250, 170, 32, 'Commit changes', GREEN) + H(30, 250, 170, 32) + N(215, 266, 3)
+    ),
+    q: 'Що означає Commit?',
+    o: ['Видалити файл', 'Збереження зі коментарем', 'Публікація на сайті викладачки'],
+    c: 1,
+    e: 'Commit — це збереження зміни разом із коротким коментарем, що саме змінено.'
+  },
+  {
+    title: 'Створіть папку',
+    text: 'Окремої кнопки для папки немає. Натисніть «Add file», потім «Create new file». У полі назви напишіть prompts/shablon.md. Слеш «/» створює папку автоматично. Вставте вміст файлу і натисніть «Commit changes».',
+    svg: frame(
+      T(30, 58, 'Назва файлу', { fs: 13, c: '#9AA7B5' }) +
+      B(30, 66, 540, 32, 'prompts/shablon.md', { c: '#E8EDF2' }) + H(30, 66, 540, 32) +
+      T(30, 126, '/  створює папку prompts', { c: '#B8FF3B', w: 'bold' }) +
+      T(30, 165, 'prompt-library', { c: '#E8EDF2' }) +
+      T(50, 190, '▸ prompts', { c: '#E8EDF2' }) +
+      T(70, 215, 'shablon.md', { c: '#9AA7B5' }) +
+      B(30, 250, 170, 32, 'Commit changes', GREEN) + H(30, 250, 170, 32) + N(215, 266, 1)
+    ),
+    q: 'Що робить слеш у назві prompts/shablon.md?',
+    o: ['Створює папку prompts', 'Видаляє файл', 'Нічого не робить'],
+    c: 0,
+    e: 'Усе перед слешем стає назвою папки, а після слеша — назвою файлу.'
+  },
+  {
+    title: 'Змініть файл',
+    text: 'Відкрийте файл, натисніть значок олівця «Edit this file», внесіть зміни і знову натисніть «Commit changes». Кожне збереження зберігається в історії.',
+    svg: frame(
+      B(30, 46, 540, 36, '', DARK) + T(45, 69, 'shablon.md', { c: '#E8EDF2' }) +
+      B(520, 50, 40, 26, '✎', { fs: 16 }) + H(520, 50, 40, 26) + N(585, 40, 1) +
+      '<rect x="30" y="96" width="540" height="130" rx="6" fill="#161B22" stroke="#394756"/>' +
+      '<rect x="46" y="116" width="300" height="8" rx="4" fill="#394756"/>' +
+      '<rect x="46" y="138" width="420" height="8" rx="4" fill="#394756"/>' +
+      '<rect x="46" y="160" width="360" height="8" rx="4" fill="#394756"/>' +
+      '<rect x="46" y="182" width="200" height="8" rx="4" fill="#B8FF3B"/>' +
+      B(30, 250, 170, 32, 'Commit changes', GREEN) + H(30, 250, 170, 32) + N(215, 266, 2)
+    ),
+    q: 'Навіщо зберігати зміни через Commit?',
+    o: ['Щоб стару версію можна було повернути', 'Щоб видалити історію', 'Щоб приховати файл від викладачки'],
+    c: 0,
+    e: 'Кожна збережена версія лишається в історії, тож до неї можна повернутися.'
+  },
+  {
+    title: 'Перегляньте історію',
+    text: 'Вкладка «Commits» показує всі збереження з датою і коментарем. Натисніть на будь-який коментар, щоб побачити, що саме змінилося.',
+    svg: frame(
+      B(30, 40, 80, 28, 'Code', DARK) +
+      B(120, 40, 110, 28, 'Commits', { f: '#2A3340', s: '#B8FF3B', c: '#B8FF3B' }) + H(120, 40, 110, 28) + N(248, 54, 1) +
+      B(245, 40, 90, 28, 'Issues', { f: '#161B22', c: '#6B7785' }) +
+      [0, 1].map(function (i) {
+        var y = 90 + i * 70;
+        return '<rect x="30" y="' + y + '" width="540" height="58" rx="6" fill="#161B22" stroke="#394756"/>' +
+          '<circle cx="50" cy="' + (y + 29) + '" r="7" fill="#B8FF3B"/>' +
+          T(70, y + 26, i === 0 ? 'Додано README до бібліотеки' : 'Додано шаблон структури промпту', { fs: 14 }) +
+          T(70, y + 46, 'дата · автор', { fs: 12, c: '#9AA7B5' });
+      }).join('') + H(30, 90, 540, 58) + N(585, 110, 2)
+    ),
+    q: 'Що покаже вкладка Commits?',
+    o: ['Список збережень з датою і коментарем', 'Налаштування профілю', 'Список ваших друзів'],
+    c: 0,
+    e: 'Тут видно, коли і що саме змінювали у файлах.'
+  },
+  {
+    title: 'Знайдіть посилання',
+    text: 'Посилання на репозиторій видно в адресному рядку браузера, а кнопка «Code» показує його повністю. Саме це посилання надсилають як результат домашнього завдання.',
+    svg: frame(
+      '<rect x="30" y="40" width="540" height="30" rx="8" fill="#0D1117" stroke="#394756"/>' +
+      T(45, 60, 'https://github.com/ваш-логін/prompt-library', { fs: 13 }) + H(30, 40, 540, 30) + N(585, 55, 1) +
+      B(30, 100, 90, 32, 'Code', GREEN) + H(30, 100, 90, 32) + N(135, 116, 2) +
+      '<rect x="30" y="140" width="330" height="110" rx="6" fill="#161B22" stroke="#394756"/>' +
+      T(45, 165, 'HTTPS', { fs: 12, c: '#9AA7B5' }) +
+      '<rect x="45" y="175" width="300" height="30" rx="4" fill="#0D1117"/>' +
+      T(55, 195, 'https://github.com/ваш-логін/prompt-library.git', { fs: 12 }) +
+      H(45, 175, 300, 30)
+    ),
+    q: 'Яке посилання здавати як домашнє завдання?',
+    o: ['Посилання на сторінку Settings', 'Посилання на репозиторій', 'Пароль від акаунта'],
+    c: 1,
+    e: 'Викладачка відкриває репозиторій за посиланням, тому пароль і налаштування не потрібні.'
+  },
+  {
+    title: 'Не публікуйте секрети',
+    text: 'Ніколи не вставляйте в файли паролі й ключі API. Ключ, який потрапив на GitHub, можуть використати чужі люди й списати з вашого рахунку гроші. Увімкніть двофакторну автентифікацію: Settings → Password and authentication.',
+    svg: frame(
+      '<rect x="30" y="40" width="250" height="170" rx="6" fill="#161B22" stroke="#394756"/>' +
+      T(45, 68, 'Profile', { c: '#9AA7B5' }) +
+      T(45, 98, 'Appearance', { c: '#9AA7B5' }) +
+      T(45, 136, 'Password and authentication', { c: '#E8EDF2' }) + H(38, 116, 234, 28) + N(278, 130, 1) +
+      '<rect x="310" y="40" width="260" height="170" rx="6" fill="#2A1B1B" stroke="#FF7B7B"/>' +
+      T(325, 70, 'Так не робіть:', { c: '#FF7B7B', w: 'bold' }) +
+      T(325, 102, 'OPENAI_API_KEY = "sk-..."', { fs: 12 }) +
+      T(325, 132, '✕ паролі й ключі у файлах', { fs: 13, c: '#FF7B7B' }) +
+      T(325, 160, '✓ ключі тільки в налаштуваннях', { fs: 13, c: '#B8FF3B' })
+    ),
+    q: 'Чи можна вставити ключ API у файл репозиторію?',
+    o: ['Так, якщо репозиторій Private', 'Ні, ключ можуть використати чужі люди', 'Так, це безпечно'],
+    c: 1,
+    e: 'Навіть приватний репозиторій може стати публічним, тому ключі не зберігають у файлах.'
+  }
+];
+
+/* ---------- стан ---------- */
+function initState() {
+  return {
+    cur: 0,
+    check: STEPS.map(function () { return false; }),
+    sel: STEPS.map(function () { return null; })
+  };
+}
+var S = initState();
+
+function stepDone(i) {
+  return S.check[i] && S.sel[i] === STEPS[i].c;
+}
+function unlocked(i) {
+  return i === 0 || stepDone(i - 1);
+}
+function allDone() {
+  return STEPS.every(function (_, i) { return stepDone(i); });
+}
+
+function render() {
+  var total = STEPS.length * 2;
+  var done = 0;
+  STEPS.forEach(function (_, i) {
+    if (S.check[i]) done++;
+    if (S.sel[i] !== null) done++;
+  });
+  document.getElementById('progress').style.width = (done / total * 100) + '%';
+
+  document.getElementById('tabs').innerHTML = STEPS.map(function (s, i) {
+    return '<button class="tab ' + (i === S.cur ? 'active' : '') + '" data-tab="' + i + '" ' + (unlocked(i) ? '' : 'disabled') + '>' +
+      (stepDone(i) ? '✓ ' : '') + (i + 1) + '</button>';
+  }).join('');
+
+  var content = document.getElementById('content');
+  var resetBtn = '<button class="btn ghost" id="reset">Почати спочатку</button>';
+
+  if (allDone()) {
+    content.innerHTML = '<div class="card">' +
+      '<h2>Гру пройдено</h2>' +
+      '<p>Ви пройшли всі 8 кроків. Тепер можна створити репозиторій, додати файли і надіслати посилання як домашнє завдання.</p>' +
+      '<h3>Перевірте своє посилання</h3>' +
+      '<p class="hint">Вставте адресу репозиторію. Вона має починатися з https://github.com/. Посилання нікуди не зберігається.</p>' +
+      '<input class="url" id="repo" type="url" placeholder="https://github.com/ваш-логін/prompt-library">' +
+      '<button class="btn" id="checkUrl">Перевірити</button>' +
+      '<div class="status" id="urlmsg"></div>' +
+      '</div>' + resetBtn;
+    return;
+  }
+
+  var s = STEPS[S.cur];
+  var html = '<div class="card">' +
+    '<h2>Крок ' + (S.cur + 1) + ' з ' + STEPS.length + '. ' + s.title + '</h2>' +
+    '<div class="illus">' + s.svg + '</div>' +
+    '<p>' + s.text + '</p>' +
+    '<label class="task"><input type="checkbox" data-check="1" ' + (S.check[S.cur] ? 'checked' : '') + '>Я виконав/ла цей крок на GitHub</label>' +
+    '<div class="q"><p>Питання: ' + s.q + '</p>';
+  s.o.forEach(function (o, j) {
+    var a = S.sel[S.cur];
+    var cls = 'opt';
+    if (a !== null) {
+      if (j === s.c) cls += ' right';
+      else if (j === a) cls += ' wrong';
+    }
+    html += '<button class="' + cls + '" data-o="' + j + '" ' + (a !== null ? 'disabled' : '') + '>' + o + '</button>';
+  });
+  if (S.sel[S.cur] !== null) {
+    html += '<div class="status">' + (S.sel[S.cur] === s.c ? 'Правильно.' : 'Не зовсім.') + ' <span class="hint">' + s.e + '</span></div>';
+  }
+  html += '</div>';
+  html += '<div class="status">' + (stepDone(S.cur)
+    ? 'Крок зараховано.'
+    : 'Щоб зарахувати крок: виконайте дію на GitHub, відмітьте її і дайте правильну відповідь.') + '</div>';
+  html += '<div class="row">' +
+    '<button class="btn ghost" id="prev" ' + (S.cur === 0 ? 'disabled' : '') + '>← Назад</button>' +
+    '<button class="btn" id="next" ' + (stepDone(S.cur) && S.cur < STEPS.length - 1 ? '' : 'disabled') + '>Далі →</button>' +
+    '</div>';
+  html += '</div>' + resetBtn;
+  content.innerHTML = html;
+}
+
+document.getElementById('tabs').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-tab]');
+  if (b && !b.disabled) { S.cur = +b.dataset.tab; render(); }
+});
+
+document.getElementById('content').addEventListener('change', function (e) {
+  if (e.target.dataset.check !== undefined) {
+    S.check[S.cur] = e.target.checked;
+    render();
+  }
+});
+
+document.getElementById('content').addEventListener('click', function (e) {
+  if (e.target.closest('#reset')) { S = initState(); render(); return; }
+  if (e.target.closest('#prev') && S.cur > 0) { S.cur--; render(); return; }
+  if (e.target.closest('#next') && stepDone(S.cur) && S.cur < STEPS.length - 1) { S.cur++; render(); return; }
+  if (e.target.closest('#checkUrl')) {
+    var v = document.getElementById('repo').value.trim();
+    var msg = document.getElementById('urlmsg');
+    if (v.indexOf('https://github.com/') === 0 && v.length > 'https://github.com/'.length + 3) {
+      msg.textContent = 'Посилання схоже на правильне. Перевірте, що репозиторій відкривається у браузері без входу.';
+      msg.style.color = '#B8FF3B';
+    } else {
+      msg.textContent = 'Посилання має починатися з https://github.com/ і містити ваш логін.';
+      msg.style.color = '#FF7B7B';
+    }
+    return;
+  }
+  var b = e.target.closest('[data-o]');
+  if (b && !b.disabled) {
+    S.sel[S.cur] = +b.dataset.o;
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

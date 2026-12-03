@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub-гра: 3 уроки</title>
+<style>
+:root{--bg:#151A22;--card:#1E2530;--line:#394756;--text:#E8EDF2;--muted:#9AA7B5;--acc:#B8FF3B;--bad:#FF7B7B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,serif;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:28px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 20px}
+.bar div{height:100%;background:var(--acc);width:0;transition:width .3s}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+.tab.active{border-color:var(--acc);color:var(--acc)}
+.tab:disabled{opacity:.4;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+h2{font-size:20px;margin:0 0 10px;color:var(--acc)}
+h3{font-size:16px;margin:16px 0 8px}
+label.task{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+label.task input{margin-top:5px;width:18px;height:18px;accent-color:#B8FF3B;flex-shrink:0}
+.q{margin:14px 0}
+.q p{margin:0 0 8px;font-weight:bold}
+.opt{display:block;width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;cursor:pointer;font:inherit}
+.opt:hover:not(:disabled){border-color:var(--muted)}
+.opt.right{border-color:var(--acc);color:var(--acc)}
+.opt.wrong{border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.hint{color:var(--muted);font-size:14px;font-weight:normal}
+.status{margin-top:10px;font-weight:bold}
+.btn{background:var(--acc);color:#151A22;border:0;padding:10px 16px;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer;margin-top:8px}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GitHub-гра</h1>
+  <p class="sub">Три уроки: реєстрація, файли й коміти, історія та безпека. Кожен урок відкривається після попереднього.</p>
+  <div class="bar"><div id="progress"></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+<script>
+const LESSONS = [
+  {
+    title: "Урок 1. Реєстрація і перший репозиторій",
+    tasks: [
+      "Зареєструйтеся на github.com (Sign up) і підтвердьте email",
+      "Створіть репозиторій prompt-library з позначкою Public",
+      "Поставте галочку «Add a README file» і створіть репозиторій"
+    ],
+    quiz: [
+      { q: "Що таке репозиторій?", o: ["Сайт для покупок", "Папка з файлами та їх історією змін", "Окрема програма на комп'ютері", "Пароль до акаунта"], c: 1, e: "Репозиторій зберігає файли і все, що в них змінювали." },
+      { q: "Що GitHub просить зробити після реєстрації, перш ніж дати створити репозиторій?", o: ["Купити підписку", "Підтвердити email", "Встановити Python", "Видалити старі файли"], c: 1, e: "Без підтвердження пошти GitHub не дає створювати репозиторії." },
+      { q: "Навіщо потрібен файл README?", o: ["Щоб зберігати паролі", "Щоб пояснити, що є в репозиторії", "Щоб вимкнути історію змін", "Це обов'язковий системний файл"], c: 1, e: "README — це опис для людей, які відкриють ваш репозиторій." }
+    ]
+  },
+  {
+    title: "Урок 2. Файли, папки і коміти",
+    tasks: [
+      "Створіть файл prompts/shablon.md через Add file → Create new file",
+      "Відредагуйте файл (значок олівця) і зафіксуйте зміни через Commit changes",
+      "Напишіть коротке повідомлення до коміту, що пояснює зміну"
+    ],
+    quiz: [
+      { q: "Що означає Commit?", o: ["Видалити репозиторій", "Зберегти зміни з коментарем", "Надіслати запит викладачці", "Скопіювати посилання"], c: 1, e: "Commit — це збереження зміни з коментарем, який пояснює, що змінено." },
+      { q: "Як створити папку prompts у GitHub?", o: ["Натиснути «Створити папку»", "Написати в назві файлу prompts/назва.md", "Завантажити порожню папку", "Натиснути Ctrl+N"], c: 1, e: "Слеш у назві файлу автоматично створює папку." },
+      { q: "Чому порожня папка не з'являється в репозиторії?", o: ["GitHub її блокує", "Git не зберігає порожні папки", "Її треба підтвердити email-ом", "Вона прихована"], c: 1, e: "Папка з'являється тільки після першого файлу всередині." }
+    ]
+  },
+  {
+    title: "Урок 3. Історія, посилання і безпека",
+    tasks: [
+      "Відкрийте вкладку Commits і знайдіть свій останній коміт",
+      "Відкрийте коміт і подивіться, що саме змінилося",
+      "Знайдіть посилання на репозиторій (кнопка Code) і збережіть його для здачі ДЗ",
+      "Перевірте, що у файлах немає паролів і ключів API"
+    ],
+    quiz: [
+      { q: "Де подивитися всі збереження репозиторію з датами?", o: ["Settings", "Commits", "Issues", "Profile"], c: 1, e: "Вкладка Commits показує історію змін." },
+      { q: "Що НЕ можна публікувати у файлах репозиторію?", o: ["Текст промптів", "Ключі API і паролі", "README", "Назви папок"], c: 1, e: "Ключ, який потрапив на GitHub, можуть використати чужі люди." },
+      { q: "Як повернути попередню версію файлу?", o: ["Видалити репозиторій", "Знайти потрібний коміт в історії і відновити старий текст", "Створити новий акаунт", "Перейменувати репозиторій"], c: 1, e: "Кожна версія зберігається в історії, тож стару можна відновити." }
+    ]
+  }
+];
+
+function initState() {
+  return {
+    cur: 0,
+    tasks: LESSONS.map(l => l.tasks.map(() => false)),
+    ans: LESSONS.map(l => l.quiz.map(() => null))
+  };
+}
+let S = initState();
+
+function score(i) {
+  return LESSONS[i].quiz.reduce((n, q, k) => n + (S.ans[i][k] === q.c ? 1 : 0), 0);
+}
+function lessonDone(i) {
+  return S.tasks[i].every(Boolean) && S.ans[i].every(a => a !== null) && score(i) >= 2;
+}
+function unlocked(i) {
+  return i === 0 || lessonDone(i - 1);
+}
+
+function render() {
+  const total = LESSONS.reduce((n, l) => n + l.tasks.length + l.quiz.length, 0);
+  let done = 0;
+  LESSONS.forEach((l, i) => {
+    done += S.tasks[i].filter(Boolean).length;
+    done += S.ans[i].filter(a => a !== null).length;
+  });
+  document.getElementById('progress').style.width = (done / total * 100) + '%';
+
+  document.getElementById('tabs').innerHTML = LESSONS.map((l, i) =>
+    `<button class="tab ${i === S.cur ? 'active' : ''}" data-tab="${i}" ${unlocked(i) ? '' : 'disabled'}>${lessonDone(i) ? '✓ ' : ''}Урок ${i + 1}</button>`
+  ).join('');
+
+  const content = document.getElementById('content');
+  const resetBtn = `<button class="btn ghost" id="reset">Почати спочатку</button>`;
+
+  if (LESSONS.every((_, i) => lessonDone(i))) {
+    const totalQuiz = LESSONS.reduce((n, l) => n + l.quiz.length, 0);
+    const totalScore = LESSONS.reduce((n, _, i) => n + score(i), 0);
+    content.innerHTML = `<div class="card">
+      <h2>Гру пройдено</h2>
+      <p>Ви виконали всі завдання і правильно відповіли на ${totalScore} з ${totalQuiz} питань.</p>
+      <p>Тепер у вас є репозиторій, посилання для здачі ДЗ і базові навички: створити файл, зафіксувати зміну і знайти її в історії.</p>
+    </div>${resetBtn}`;
+    return;
+  }
+
+  const l = LESSONS[S.cur];
+  let html = `<div class="card"><h2>${l.title}</h2><h3>Завдання в GitHub</h3>`;
+  l.tasks.forEach((t, k) => {
+    html += `<label class="task"><input type="checkbox" data-t="${k}" ${S.tasks[S.cur][k] ? 'checked' : ''}><span>${t}</span></label>`;
+  });
+  html += `</div><div class="card"><h2>Квіз</h2>`;
+  l.quiz.forEach((q, k) => {
+    const a = S.ans[S.cur][k];
+    html += `<div class="q"><p>${k + 1}. ${q.q}</p>`;
+    q.o.forEach((o, j) => {
+      let cls = 'opt';
+      if (a !== null) {
+        if (j === q.c) cls += ' right';
+        else if (j === a) cls += ' wrong';
+      }
+      html += `<button class="${cls}" data-q="${k}" data-o="${j}" ${a !== null ? 'disabled' : ''}>${o}</button>`;
+    });
+    if (a !== null) {
+      html += `<div class="status">${a === q.c ? 'Правильно.' : 'Не зовсім.'} <span class="hint">${q.e}</span></div>`;
+    }
+    html += `</div>`;
+  });
+  html += `<div class="status">${lessonDone(S.cur)
+    ? 'Урок пройдено. Відкрито наступний.'
+    : 'Щоб пройти урок: виконайте всі завдання і дайте відповідь на всі питання (правильних має бути щонайменше 2 з 3).'}</div>`;
+  html += `</div>${resetBtn}`;
+  content.innerHTML = html;
+}
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (b && !b.disabled) { S.cur = +b.dataset.tab; render(); }
+});
+
+document.getElementById('content').addEventListener('change', e => {
+  if (e.target.dataset.t !== undefined) {
+    S.tasks[S.cur][+e.target.dataset.t] = e.target.checked;
+    render();
+  }
+});
+
+document.getElementById('content').addEventListener('click', e => {
+  if (e.target.closest('#reset')) { S = initState(); render(); return; }
+  const b = e.target.closest('[data-o]');
+  if (b && !b.disabled) {
+    S.ans[S.cur][+b.dataset.q] = +b.dataset.o;
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
